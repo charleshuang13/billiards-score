@@ -410,10 +410,62 @@ private fun SettingsScreen(store: GameStore, onBack: () -> Unit) {
                 Spacer(Modifier.width(Space.s))
                 Switch(
                     checked = state.keepScreenOn,
-                    onCheckedChange = { store.update(state.copy(keepScreenOn = it)) },
+                    onCheckedChange = { on ->
+                        val now = System.currentTimeMillis()
+                        store.update(
+                            state.copy(
+                                keepScreenOn = on,
+                                keepScreenOnUntil = if (on && state.keepScreenOnMinutes > 0) {
+                                    now + state.keepScreenOnMinutes * 60_000L
+                                } else {
+                                    0L
+                                },
+                            )
+                        )
+                    },
                 )
             }
             if (state.keepScreenOn) {
+                Row(horizontalArrangement = Arrangement.spacedBy(Space.s)) {
+                    listOf(30 to "30 分钟", 60 to "1 小时", 0 to "不限时").forEach { (m, label) ->
+                        val sel = state.keepScreenOnMinutes == m
+                        Surface(
+                            onClick = {
+                                val now = System.currentTimeMillis()
+                                store.update(
+                                    state.copy(
+                                        keepScreenOnMinutes = m,
+                                        keepScreenOnUntil = if (m > 0) now + m * 60_000L else 0L,
+                                    )
+                                )
+                            },
+                            modifier = Modifier.weight(1f),
+                            shape = ShapeCard,
+                            color = if (sel) OkGreen else Surface1,
+                            border = BorderStroke(1.dp, if (sel) OkGreen else OutlineSoft),
+                        ) {
+                            Text(
+                                text = label,
+                                modifier = Modifier.padding(vertical = Space.m),
+                                textAlign = TextAlign.Center,
+                                fontSize = T.body,
+                                fontWeight = FontWeight.SemiBold,
+                                color = if (sel) Color(0xFF04140B) else TextPrimary,
+                            )
+                        }
+                    }
+                }
+                if (state.keepScreenOnMinutes > 0 && state.keepScreenOnUntil > 0L) {
+                    val untilText = java.time.Instant.ofEpochMilli(state.keepScreenOnUntil)
+                        .atZone(java.time.ZoneId.systemDefault())
+                        .toLocalTime()
+                        .format(java.time.format.DateTimeFormatter.ofPattern("HH:mm"))
+                    Text(
+                        "到点 $untilText 自动关掉常亮，不用记着关。",
+                        fontSize = T.caption,
+                        color = TextSecondary,
+                    )
+                }
                 Text(
                     "一直亮着同一屏，OLED 长时间高亮度会留残影。建议把亮度调低一点，打完这一场记得关。",
                     fontSize = T.caption,

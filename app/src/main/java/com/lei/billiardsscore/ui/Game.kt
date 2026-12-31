@@ -44,6 +44,8 @@ data class GameState(
     val breakRule: BreakRule = BreakRule.WINNER,
     val firstBreaker: Int = 0,
     val keepScreenOn: Boolean = false,
+    val keepScreenOnMinutes: Int = 30,
+    val keepScreenOnUntil: Long = 0L,
 )
 
 /** 下一局谁开球：赢家开球（乔氏决金 / 三人追分常见）还是按座位轮流（WPA 九球） */
@@ -154,6 +156,8 @@ fun stateToJson(s: GameState): String {
     o.put("breakRule", s.breakRule.key)
     o.put("firstBreaker", s.firstBreaker)
     o.put("keepScreenOn", s.keepScreenOn)
+    o.put("keepScreenOnMinutes", s.keepScreenOnMinutes)
+    o.put("keepScreenOnUntil", s.keepScreenOnUntil)
     return o.toString()
 }
 
@@ -187,6 +191,8 @@ fun stateFromJson(raw: String): GameState {
         breakRule = BreakRule.byKey(o.optString("breakRule", "")),
         firstBreaker = o.optInt("firstBreaker", 0),
         keepScreenOn = o.optBoolean("keepScreenOn", false),
+        keepScreenOnMinutes = o.optInt("keepScreenOnMinutes", 30),
+        keepScreenOnUntil = o.optLong("keepScreenOnUntil", 0L),
     )
 }
 

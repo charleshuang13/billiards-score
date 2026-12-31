@@ -82,6 +82,8 @@ class GameStore(context: Context) {
                 breakRule = breakRule,
                 firstBreaker = firstBreaker.coerceIn(0, players.size - 1),
                 keepScreenOn = s.keepScreenOn,
+                keepScreenOnMinutes = s.keepScreenOnMinutes,
+                keepScreenOnUntil = s.keepScreenOnUntil,
             )
         )
     }
