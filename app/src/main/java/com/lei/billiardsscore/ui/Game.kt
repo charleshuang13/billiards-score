@@ -41,7 +41,37 @@ data class GameState(
     val players: List<String>,
     val rule: Rule,
     val entries: List<Entry>,
+    val breakRule: BreakRule = BreakRule.WINNER,
+    val firstBreaker: Int = 0,
 )
+
+/** 下一局谁开球：赢家开球（乔氏决金 / 三人追分常见）还是按座位轮流（WPA 九球） */
+enum class BreakRule(val key: String, val label: String) {
+    WINNER("winner", "赢家开球"),
+    ROTATE("rotate", "轮流开球");
+
+    companion object {
+        fun byKey(k: String?): BreakRule = entries.firstOrNull { it.key == k } ?: WINNER
+    }
+}
+
+/** 现在这一局该谁开球：从首局开球人开始，把每一局赢法重放一遍（犯规不算一局结束，不改开球人） */
+fun currentBreaker(state: GameState): Int {
+    val n = state.players.size
+    if (n == 0) return 0
+    var b = state.firstBreaker.coerceIn(0, n - 1)
+    state.entries.forEach { e ->
+        val t = EventType.byKey(e.typeKey)
+        if (t != null && t != EventType.FOUL) {
+            b = if (state.breakRule == BreakRule.WINNER) {
+                e.actor.coerceIn(0, n - 1)
+            } else {
+                (b + 1) % n
+            }
+        }
+    }
+    return b
+}
 
 /** 上家 = 出杆顺序里排在你前面的那个人 */
 fun upperOf(actor: Int, n: Int): Int = (actor - 1 + n) % n
@@ -120,6 +150,8 @@ fun stateToJson(s: GameState): String {
             .put("deltas", JSONArray(e.deltas)))
     }
     o.put("entries", arr)
+    o.put("breakRule", s.breakRule.key)
+    o.put("firstBreaker", s.firstBreaker)
     return o.toString()
 }
 
@@ -146,7 +178,13 @@ fun stateFromJson(raw: String): GameState {
             time = e.optLong("time", 0),
         )
     }
-    return GameState(players = players, rule = rule, entries = entries)
+    return GameState(
+        players = players,
+        rule = rule,
+        entries = entries,
+        breakRule = BreakRule.byKey(o.optString("breakRule", "")),
+        firstBreaker = o.optInt("firstBreaker", 0),
+    )
 }
 
 // ---------------------------------------------------------------- 历史对局

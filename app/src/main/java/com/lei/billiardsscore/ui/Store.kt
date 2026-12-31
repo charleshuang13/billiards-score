@@ -65,7 +65,12 @@ class GameStore(context: Context) {
     }
 
     /** 保存设置；人数变了就把记录清空（deltas 长度对不上），清空前先存历史 */
-    fun saveSettings(players: List<String>, rule: Rule) {
+    fun saveSettings(
+        players: List<String>,
+        rule: Rule,
+        breakRule: BreakRule,
+        firstBreaker: Int,
+    ) {
         val s = state
         val sizeChanged = players.size != s.players.size
         if (sizeChanged) archive(s)
@@ -74,6 +79,8 @@ class GameStore(context: Context) {
                 players = players,
                 rule = rule,
                 entries = if (sizeChanged) emptyList() else s.entries,
+                breakRule = breakRule,
+                firstBreaker = firstBreaker.coerceIn(0, players.size - 1),
             )
         )
     }

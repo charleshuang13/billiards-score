@@ -14,6 +14,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -59,7 +60,9 @@ private fun ScoreScreen(
     val state = store.state
     val totals = remember(state) { totalsOf(state) }
     val n = state.players.size
+    val breaker = remember(state) { currentBreaker(state) }
     var selected by remember { mutableStateOf<EventType?>(null) }
+    var confirmUndo by remember { mutableStateOf(false) }
 
     Column(Modifier.fillMaxSize()) {
         // ---------------- 顶栏
@@ -114,6 +117,7 @@ private fun ScoreScreen(
                         score = totals.getOrElse(i) { 0 },
                         seat = i + 1,
                         armed = selected != null,
+                        isBreaker = i == breaker,
                         onClick = {
                             val ev = selected
                             if (ev != null) {
@@ -170,13 +174,49 @@ private fun ScoreScreen(
                 }
             }
 
-            // ---------------- 撤销
+            // ---------------- 撤销（先弹确认，免得误触）
             OutlinedButton(
-                onClick = { store.undo() },
+                onClick = { confirmUndo = true },
                 enabled = state.entries.isNotEmpty(),
                 modifier = Modifier.fillMaxWidth(),
             ) {
                 Text("撤销上一局")
+            }
+            if (confirmUndo) {
+                val last = state.entries.lastOrNull()
+                val lastDesc = if (last != null) {
+                    val evLabel = EventType.byKey(last.typeKey)?.label ?: ""
+                    val actorName = state.players.getOrElse(last.actor) { "?" }
+                    val ds = last.deltas.joinToString(" / ") { if (it > 0) "+$it" else "$it" }
+                    "第 ${state.entries.size} 局：$evLabel  $actorName（$ds）"
+                } else {
+                    ""
+                }
+                AlertDialog(
+                    onDismissRequest = { confirmUndo = false },
+                    containerColor = Surface1,
+                    title = { Text("撤销这一局？", color = TextPrimary, fontWeight = FontWeight.Bold) },
+                    text = {
+                        Text(
+                            text = "$lastDesc\n这一局的分数会退回。",
+                            color = TextSecondary,
+                            fontSize = T.body,
+                        )
+                    },
+                    confirmButton = {
+                        TextButton(onClick = {
+                            store.undo()
+                            confirmUndo = false
+                        }) {
+                            Text("撤销", color = BadRed, fontWeight = FontWeight.SemiBold)
+                        }
+                    },
+                    dismissButton = {
+                        TextButton(onClick = { confirmUndo = false }) {
+                            Text("取消", color = TextSecondary)
+                        }
+                    },
+                )
             }
 
             // ---------------- 记录
@@ -204,6 +244,7 @@ private fun PlayerCard(
     score: Int,
     seat: Int,
     armed: Boolean,
+    isBreaker: Boolean,
     modifier: Modifier = Modifier,
     onClick: () -> Unit,
 ) {
@@ -212,7 +253,10 @@ private fun PlayerCard(
         modifier = modifier,
         shape = ShapeCard,
         color = if (armed) Surface2 else Surface1,
-        border = BorderStroke(if (armed) 2.dp else 1.dp, if (armed) OkGreen else OutlineSoft),
+        border = BorderStroke(
+            if (armed || isBreaker) 2.dp else 1.dp,
+            if (armed) OkGreen else if (isBreaker) Gold else OutlineSoft,
+        ),
     ) {
         Column(
             modifier = Modifier.padding(vertical = Space.m, horizontal = Space.xs),
@@ -236,6 +280,12 @@ private fun PlayerCard(
                 },
             )
             Text("$seat 号位", fontSize = T.micro, color = TextTertiary)
+            Text(
+                text = if (isBreaker) "开球" else " ",
+                fontSize = T.micro,
+                fontWeight = FontWeight.SemiBold,
+                color = Gold,
+            )
         }
     }
 }
@@ -318,6 +368,8 @@ private fun SettingsScreen(store: GameStore, onBack: () -> Unit) {
     var huangjin9 by remember { mutableStateOf(state.rule.huangjin9.toString()) }
     var pusheng by remember { mutableStateOf(state.rule.pusheng.toString()) }
     var foul by remember { mutableStateOf(state.rule.foul.toString()) }
+    var breakRule by remember { mutableStateOf(state.breakRule) }
+    var firstBreaker by remember { mutableStateOf(state.firstBreaker) }
 
     Column(Modifier.fillMaxSize()) {
         Row(
@@ -371,6 +423,58 @@ private fun SettingsScreen(store: GameStore, onBack: () -> Unit) {
             }
             if (n != state.players.size) {
                 Text("改人数会清空已记录的对局分数（清空前自动存进历史）", fontSize = T.caption, color = Gold)
+            }
+
+            Text("开球", fontSize = T.section, fontWeight = FontWeight.SemiBold, color = TextPrimary)
+            Row(horizontalArrangement = Arrangement.spacedBy(Space.s)) {
+                BreakRule.entries.forEach { r ->
+                    val sel = r == breakRule
+                    Surface(
+                        onClick = { breakRule = r },
+                        modifier = Modifier.weight(1f),
+                        shape = ShapeCard,
+                        color = if (sel) OkGreen else Surface1,
+                        border = BorderStroke(1.dp, if (sel) OkGreen else OutlineSoft),
+                    ) {
+                        Text(
+                            text = r.label,
+                            modifier = Modifier.padding(vertical = Space.m),
+                            textAlign = TextAlign.Center,
+                            fontSize = T.subtitle,
+                            fontWeight = FontWeight.SemiBold,
+                            color = if (sel) Color(0xFF04140B) else TextPrimary,
+                        )
+                    }
+                }
+            }
+            Text(
+                "赢家开球：上一局谁赢，下一局谁开（乔氏决金 / 三人追分常用）。轮流开球：按座位顺序轮（WPA 九球）。第一局的赢家自己定，一般是猜先。",
+                fontSize = T.caption,
+                color = TextSecondary,
+            )
+            Text("第一局谁开球", fontSize = T.body, color = TextPrimary)
+            Row(horizontalArrangement = Arrangement.spacedBy(Space.s)) {
+                names.forEachIndexed { i, name ->
+                    val sel = i == firstBreaker.coerceIn(0, n - 1)
+                    Surface(
+                        onClick = { firstBreaker = i },
+                        modifier = Modifier.weight(1f),
+                        shape = ShapeCard,
+                        color = if (sel) OkGreen else Surface1,
+                        border = BorderStroke(1.dp, if (sel) OkGreen else OutlineSoft),
+                    ) {
+                        Text(
+                            text = name.trim().ifEmpty { "${i + 1} 号位" },
+                            modifier = Modifier.padding(vertical = Space.m, horizontal = Space.xs),
+                            textAlign = TextAlign.Center,
+                            fontSize = T.body,
+                            fontWeight = FontWeight.SemiBold,
+                            color = if (sel) Color(0xFF04140B) else TextPrimary,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                        )
+                    }
+                }
             }
 
             Text("玩家名字（按座位顺序排，1 号位的上家是最后一个座位）", fontSize = T.section, fontWeight = FontWeight.SemiBold, color = TextPrimary)
@@ -432,7 +536,7 @@ private fun SettingsScreen(store: GameStore, onBack: () -> Unit) {
                         foul = foul.toIntOrNull() ?: state.rule.foul,
                     )
                     val cleaned = names.mapIndexed { i, s -> s.trim().ifEmpty { "玩家${i + 1}" } }
-                    store.saveSettings(cleaned, rule)
+                    store.saveSettings(cleaned, rule, breakRule, firstBreaker)
                     onBack()
                 },
                 modifier = Modifier.fillMaxWidth(),
