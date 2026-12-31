@@ -25,6 +25,10 @@
 
 默认分值：大金 10（每家）、黄金九 4（每家）、小金 7、普胜 4、犯规 1。
 
+## 下载
+
+直接下载最新 APK：[Releases](https://github.com/charleshuang13/billiards-score/releases/latest)
+
 ## 构建
 
 需要 JDK 17 和 Android SDK（compileSdk 36）。
