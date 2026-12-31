@@ -1,0 +1,9 @@
+<resources xmlns:tools="http://schemas.android.com/tools">
+    <!-- Compose 自己管主题，这里只要一个深色无标题栏的底子（启动时不白闪） -->
+    <style name="Theme.BilliardsScore" parent="android:Theme.Material.NoActionBar">
+        <item name="android:windowBackground">#0F1A14</item>
+        <item name="android:statusBarColor">@android:color/transparent</item>
+        <item name="android:navigationBarColor">@android:color/transparent</item>
+        <item name="android:windowLightStatusBar" tools:targetApi="m">false</item>
+    </style>
+</resources>
