@@ -39,7 +39,12 @@ import androidx.compose.ui.unit.sp
 fun ScoreApp(store: GameStore) {
     var screen by remember { mutableStateOf("score") }
     when (screen) {
-        "settings" -> SettingsScreen(store) { screen = "score" }
+        "settings" -> SettingsScreen(
+            store = store,
+            onBack = { screen = "score" },
+            onOpenAbout = { screen = "about" },
+        )
+        "about" -> AboutScreen { screen = "settings" }
         "rules" -> RulesScreen { screen = "score" }
         "history" -> HistoryScreen(store) { screen = "score" }
         else -> ScoreScreen(
@@ -360,7 +365,7 @@ private fun EntryRow(no: Int, entry: Entry, players: List<String>) {
 // ---------------------------------------------------------------- 设置页
 
 @Composable
-private fun SettingsScreen(store: GameStore, onBack: () -> Unit) {
+private fun SettingsScreen(store: GameStore, onBack: () -> Unit, onOpenAbout: () -> Unit) {
     val state = store.state
     var n by remember { mutableStateOf(state.players.size) }
     var names by remember { mutableStateOf(state.players) }
@@ -634,6 +639,19 @@ private fun SettingsScreen(store: GameStore, onBack: () -> Unit) {
                 "有分数的这一场会自动存进「历史」，随时能翻回来查看。",
                 fontSize = T.caption,
                 color = TextSecondary,
+            )
+
+            OutlinedButton(
+                onClick = onOpenAbout,
+                modifier = Modifier.fillMaxWidth(),
+            ) {
+                Text("关于本软件")
+            }
+            val ver = rememberAppVersion()
+            Text(
+                "台球追分 v${ver.name}（build ${ver.code}） · © 2026 Lei",
+                fontSize = T.caption,
+                color = TextTertiary,
             )
 
             Spacer(Modifier.height(Space.xxl))
