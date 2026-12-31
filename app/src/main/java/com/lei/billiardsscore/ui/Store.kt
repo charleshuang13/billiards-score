@@ -81,6 +81,7 @@ class GameStore(context: Context) {
                 entries = if (sizeChanged) emptyList() else s.entries,
                 breakRule = breakRule,
                 firstBreaker = firstBreaker.coerceIn(0, players.size - 1),
+                keepScreenOn = s.keepScreenOn,
             )
         )
     }

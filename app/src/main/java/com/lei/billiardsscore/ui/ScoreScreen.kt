@@ -17,6 +17,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
+import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -396,6 +397,30 @@ private fun SettingsScreen(store: GameStore, onBack: () -> Unit) {
                 .padding(Space.l),
             verticalArrangement = Arrangement.spacedBy(Space.l),
         ) {
+            // 屏幕常亮
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Column(Modifier.weight(1f)) {
+                    Text("屏幕常亮", fontSize = T.section, fontWeight = FontWeight.SemiBold, color = TextPrimary)
+                    Text(
+                        "打的时候不自动熄屏。只在 App 界面里有效，退出 App 就恢复。",
+                        fontSize = T.caption,
+                        color = TextSecondary,
+                    )
+                }
+                Spacer(Modifier.width(Space.s))
+                Switch(
+                    checked = state.keepScreenOn,
+                    onCheckedChange = { store.update(state.copy(keepScreenOn = it)) },
+                )
+            }
+            if (state.keepScreenOn) {
+                Text(
+                    "一直亮着同一屏，OLED 长时间高亮度会留残影。建议把亮度调低一点，打完这一场记得关。",
+                    fontSize = T.caption,
+                    color = Gold,
+                )
+            }
+
             Text("人数", fontSize = T.section, fontWeight = FontWeight.SemiBold, color = TextPrimary)
             Row(horizontalArrangement = Arrangement.spacedBy(Space.s)) {
                 listOf(2, 3, 4).forEach { k ->
