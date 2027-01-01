@@ -47,11 +47,13 @@ fun ScoreApp(store: GameStore) {
         "about" -> AboutScreen { screen = "settings" }
         "rules" -> RulesScreen { screen = "score" }
         "history" -> HistoryScreen(store) { screen = "score" }
+        "charts" -> ChartsScreen(store) { screen = "score" }
         else -> ScoreScreen(
             store = store,
             onOpenSettings = { screen = "settings" },
             onOpenRules = { screen = "rules" },
             onOpenHistory = { screen = "history" },
+            onOpenCharts = { screen = "charts" },
         )
     }
 }
@@ -62,6 +64,7 @@ private fun ScoreScreen(
     onOpenSettings: () -> Unit,
     onOpenRules: () -> Unit,
     onOpenHistory: () -> Unit,
+    onOpenCharts: () -> Unit,
 ) {
     val state = store.state
     val totals = remember(state) { totalsOf(state) }
@@ -92,6 +95,12 @@ private fun ScoreScreen(
                 contentPadding = PaddingValues(horizontal = 8.dp, vertical = 4.dp),
             ) {
                 Text("历史", color = TextSecondary)
+            }
+            TextButton(
+                onClick = onOpenCharts,
+                contentPadding = PaddingValues(horizontal = 8.dp, vertical = 4.dp),
+            ) {
+                Text("曲线", color = TextSecondary)
             }
             TextButton(
                 onClick = onOpenRules,
